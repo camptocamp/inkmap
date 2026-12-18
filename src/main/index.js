@@ -122,7 +122,7 @@ export { downloadBlob } from './utils.js';
  * @property {boolean} [legend=false] Whether a legend should be created for this layer.
  * @property {number} [maxZoom=14] Maximum zoom level for the layer.
  * @property {number} [minZoom=0] Minimum zoom level for the layer.
- * @property {boolean} [declutter=true] Whether to declutter labels and symbols.
+ * @property {boolean} [declutter=false] Whether to declutter labels and symbols.
  * @property {'vector'|'image'|'hybrid'} [renderMode='vector'] Render mode for the layer.
  * @property {Array<string>|string} [layers] Specific layers within the style to use. If undefined all layers are used.
  * @property {Function} [fontCallback] Function to replace font families in the style.
