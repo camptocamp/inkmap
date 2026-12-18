@@ -1,0 +1,33 @@
+{
+  "layers": [
+    {
+      "type": "VectorTile",
+      "declutter": false,
+      "url": "data:application/x-protobuf;base64,Glt4AgoGbGFiZWxzEg0SAgAAGAEiBQmQHIAgEg0SAgABGAEiBQmwIoAgEg0SAgACGAEiBQmAINAPGgRuYW1lIgcKBUFMUEhBIgcKBUJSQVZPIgcKBUNMRUFSKIAg",
+      "maxZoom": 0,
+      "style": {
+        "name": "Labels",
+        "rules": [
+          {
+            "name": "Labels",
+            "symbolizers": [
+              {
+                "kind": "Text",
+                "label": "{{name}}",
+                "font": ["Arial"],
+                "size": 24,
+                "color": "black"
+              }
+            ]
+          }
+        ]
+      },
+      "opacity": 1
+    }
+  ],
+  "size": [256, 256],
+  "center": [0, 0],
+  "dpi": 96,
+  "scale": 591658710.9091312,
+  "projection": "EPSG:3857"
+}

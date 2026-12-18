@@ -13,6 +13,10 @@ import * as png from 'pngjs';
 import { hideBin } from 'yargs/helpers';
 
 const options = yargs(hideBin(process.argv))
+  .option('case', {
+    describe: 'Only run cases whose name contains this string',
+    type: 'string',
+  })
   .option('fix', {
     describe: 'Write generated images to disk',
     type: 'boolean',
@@ -33,7 +37,11 @@ const __dirname = path.dirname(new URL(import.meta.url).pathname);
 async function getCases() {
   const root = path.resolve(__dirname, 'cases');
   return await promisify(fs.readdir)(root).then((cases) =>
-    cases.filter((name) => fs.statSync(path.resolve(root, name)).isDirectory()),
+    cases.filter(
+      (name) =>
+        fs.statSync(path.resolve(root, name)).isDirectory() &&
+        (!options.argv.case || name.includes(options.argv.case)),
+    ),
   );
 }
 

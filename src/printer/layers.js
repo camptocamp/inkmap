@@ -144,7 +144,16 @@ function createTiledLayer(jobId, source, rootFrameState, opacity, layer) {
       }
 
       if (progress === 1) {
+        const declutter =
+          layer instanceof VectorTileLayer && layer.getDeclutter();
+        if (declutter) {
+          frameState.declutter = {};
+        }
         renderer.renderFrame(frameState, context.canvas);
+        if (declutter) {
+          layer.renderDeclutter(frameState, frameState.layerStatesArray[0]);
+          layer.renderDeferred(frameState);
+        }
         return [1, context.canvas];
       } else {
         return [progress, null];
@@ -675,7 +684,9 @@ function createLayerVectorTile(jobId, layerSpec, rootFrameState) {
       }
     );
 
-  const layer = new VectorTileLayer({});
+  const layer = new VectorTileLayer({
+    declutter: layerSpec.declutter,
+  });
   /** @type {VectorTileSource} */
   let source;
 

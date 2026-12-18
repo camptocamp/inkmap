@@ -530,6 +530,75 @@ describe('layer creation', () => {
     });
   });
 
+  describe('VectorTile decluttering', () => {
+    it.each([undefined, false, true])(
+      'only runs extra rendering passes when declutter is enabled (%s)',
+      async (declutter) => {
+        const renderer = { renderFrame: jest.fn() };
+        const getRenderer = jest
+          .spyOn(VectorTileLayer.prototype, 'getRenderer')
+          .mockReturnValue(renderer);
+        const renderDeclutter = jest.spyOn(
+          VectorTileLayer.prototype,
+          'renderDeclutter',
+        );
+        const renderDeferred = jest.spyOn(
+          VectorTileLayer.prototype,
+          'renderDeferred',
+        );
+        const subscription = createLayer(
+          1,
+          {
+            type: 'VectorTile',
+            url: '/tiles/{z}/{x}/{y}.pbf',
+            ...(declutter === undefined ? {} : { declutter }),
+          },
+          frameState,
+        ).subscribe();
+
+        try {
+          await jest.advanceTimersByTimeAsync(0);
+          const layer = getRenderer.mock.instances[0];
+          expect(layer.options).toEqual({ declutter });
+          expect(renderer.renderFrame).toHaveBeenCalledTimes(1);
+          expect(
+            renderer.renderFrame.mock.calls[0][0].declutter,
+          ).toBeUndefined();
+          expect(renderDeclutter).not.toHaveBeenCalled();
+          expect(renderDeferred).not.toHaveBeenCalled();
+
+          setQueuedCount(0, 0);
+          const finalFrame = renderer.renderFrame.mock.calls[1][0];
+          if (declutter) {
+            expect(finalFrame.declutter).toEqual({});
+            expect(renderDeclutter).toHaveBeenCalledTimes(1);
+            expect(renderDeclutter).toHaveBeenCalledWith(
+              finalFrame,
+              finalFrame.layerStatesArray[0],
+            );
+            expect(renderDeferred).toHaveBeenCalledTimes(1);
+            expect(renderDeferred).toHaveBeenCalledWith(finalFrame);
+            expect(
+              renderer.renderFrame.mock.invocationCallOrder[1],
+            ).toBeLessThan(renderDeclutter.mock.invocationCallOrder[0]);
+            expect(renderDeclutter.mock.invocationCallOrder[0]).toBeLessThan(
+              renderDeferred.mock.invocationCallOrder[0],
+            );
+          } else {
+            expect(finalFrame.declutter).toBeUndefined();
+            expect(renderDeclutter).not.toHaveBeenCalled();
+            expect(renderDeferred).not.toHaveBeenCalled();
+          }
+        } finally {
+          subscription.unsubscribe();
+          getRenderer.mockRestore();
+          renderDeclutter.mockRestore();
+          renderDeferred.mockRestore();
+        }
+      },
+    );
+  });
+
   describe('VectorTile layer creation (without style json)', () => {
     const jobId = 1;
     /** @type {Layer} */
