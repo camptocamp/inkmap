@@ -13,7 +13,7 @@
               {
                 "kind": "Text",
                 "label": "{{name}}",
-                "font": ["sans-serif"],
+                "font": ["Arial"],
                 "size": 24,
                 "color": "black"
               }
