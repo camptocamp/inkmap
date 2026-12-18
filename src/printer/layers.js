@@ -705,25 +705,29 @@ function createLayerVectorTile(jobId, layerSpec, rootFrameState) {
         return response.json();
       })
       .then((styleJson) => {
-        const spriteUrl = /** @type {string} */ (styleJson.sprite);
-        if (!spriteUrl.includes('://')) {
-          const newSpriteUrl = new URL(
+        const sprite = styleJson.sprite;
+        if (typeof sprite === 'string') {
+          styleJson.sprite = resolveStyleResourceUrl(
+            sprite,
             layerSpec.styleUrl,
-            window.location.toString(),
           );
-          newSpriteUrl.pathname += `/../${spriteUrl}`;
-          styleJson.sprite = newSpriteUrl.toString();
+        } else if (Array.isArray(sprite)) {
+          for (const spriteObj of sprite) {
+            if (typeof spriteObj?.url === 'string') {
+              spriteObj.url = resolveStyleResourceUrl(
+                spriteObj.url,
+                layerSpec.styleUrl,
+              );
+            }
+          }
         }
         for (const source in styleJson.sources) {
           const sourceObj = styleJson.sources[source];
-          const sourceUrl = /** @type {string} */ (sourceObj.url);
-          if (!sourceUrl.includes('://')) {
-            const newSourceUrl = new URL(
+          if (typeof sourceObj?.url === 'string') {
+            sourceObj.url = resolveStyleResourceUrl(
+              sourceObj.url,
               layerSpec.styleUrl,
-              window.location.toString(),
             );
-            newSourceUrl.pathname += `/../${sourceUrl}`;
-            sourceObj.url = newSourceUrl.toString();
           }
         }
 
@@ -748,4 +752,22 @@ function createLayerVectorTile(jobId, layerSpec, rootFrameState) {
       createTiledLayer(jobId, source, rootFrameState, layerSpec.opacity, layer),
     ),
   );
+}
+
+/**
+ * Resolves a URL found in a Mapbox/MapLibre style (sprite or source URL)
+ * relative to the URL of the style itself. URLs with a scheme
+ * (e.g. `https:`, `blob:`, `data:`) are returned unchanged.
+ * The query string of the style URL is kept on the resolved URL.
+ * @param {string} url
+ * @param {string} styleUrl
+ * @return {string}
+ */
+function resolveStyleResourceUrl(url, styleUrl) {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url)) {
+    return url;
+  }
+  const resolvedUrl = new URL(styleUrl, window.location.toString());
+  resolvedUrl.pathname += `/../${url}`;
+  return resolvedUrl.toString();
 }
