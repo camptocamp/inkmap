@@ -667,6 +667,106 @@ describe('layer creation', () => {
         });
       });
     });
+
+    describe('resolution of sprite and source URLs', () => {
+      /**
+       * Creates the layer with the given style JSON and resolves with the
+       * style JSON passed to applyStyle(), or rejects with the layer error.
+       * @param {Object} styleJson
+       * @param {string} [styleUrl]
+       * @return {Promise<Object>}
+       */
+      async function getAppliedStyle(
+        styleJson,
+        styleUrl = 'http://localhost/VectorTileServer/style.json',
+      ) {
+        window.fetch = () =>
+          Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve(styleJson),
+          });
+        let error = null;
+        createLayer(jobId, { ...spec, styleUrl }, { ...frameState }).subscribe({
+          error: (e) => (error = e),
+        });
+        await jest.advanceTimersByTimeAsync(0);
+        if (error) throw error;
+        expect(applyStyle).toHaveBeenCalledTimes(1);
+        return applyStyle.mock.calls[0][1];
+      }
+
+      it('handles a style without sprite', async () => {
+        const style = await getAppliedStyle({
+          version: 8,
+          sources: { esri: { type: 'vector', url: './source.json' } },
+          layers: [],
+        });
+        expect(style.sprite).toBeUndefined();
+        expect(style.sources.esri.url).toBe(
+          'http://localhost/VectorTileServer/source.json',
+        );
+      });
+
+      it('handles a source with tiles and without url', async () => {
+        const tiles = ['https://example.com/tiles/{z}/{x}/{y}.pbf'];
+        const style = await getAppliedStyle({
+          version: 8,
+          sprite: './sprite',
+          sources: { esri: { type: 'vector', tiles } },
+          layers: [],
+        });
+        expect(style.sources.esri).toEqual({ type: 'vector', tiles });
+        expect(style.sprite).toBe('http://localhost/VectorTileServer/sprite');
+      });
+
+      it('resolves each url of a sprite array', async () => {
+        const style = await getAppliedStyle({
+          version: 8,
+          sprite: [
+            { id: 'default', url: './sprite' },
+            { id: 'other', url: 'https://example.com/sprites/other' },
+          ],
+          sources: {},
+          layers: [],
+        });
+        expect(style.sprite).toEqual([
+          { id: 'default', url: 'http://localhost/VectorTileServer/sprite' },
+          { id: 'other', url: 'https://example.com/sprites/other' },
+        ]);
+      });
+
+      it('keeps absolute URLs without "://" (data:, blob:) unchanged', async () => {
+        const sprite = 'data:application/json;base64,e30=';
+        const sourceUrl =
+          'blob:http://localhost/0f6c5a5e-1a0c-4b8e-9e0e-5a2b2f7c6d11';
+        const style = await getAppliedStyle({
+          version: 8,
+          sprite,
+          sources: { esri: { type: 'vector', url: sourceUrl } },
+          layers: [],
+        });
+        expect(style.sprite).toBe(sprite);
+        expect(style.sources.esri.url).toBe(sourceUrl);
+      });
+
+      it('resolves relative URLs as before, keeping the query string of the style URL', async () => {
+        const style = await getAppliedStyle(
+          {
+            version: 8,
+            sprite: '../sprites/sprite',
+            sources: { esri: { type: 'vector', url: './source.json' } },
+            layers: [],
+          },
+          'http://localhost/VectorTileServer/styles/style.json?key=abc',
+        );
+        expect(style.sprite).toBe(
+          'http://localhost/VectorTileServer/sprites/sprite?key=abc',
+        );
+        expect(style.sources.esri.url).toBe(
+          'http://localhost/VectorTileServer/styles/source.json?key=abc',
+        );
+      });
+    });
   });
 
   afterEach(() => {
