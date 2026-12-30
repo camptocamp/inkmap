@@ -21,8 +21,17 @@ export function downloadBlob(imageBlob, filename) {
  * @type {Promise<boolean>}
  */
 export const printerReady = new Promise((resolve) => {
-  if (hasOffscreenCanvasSupport()) {
-    navigator.serviceWorker.register('inkmap-worker.js').then(
+  // service workers are only available in secure contexts (HTTPS or localhost)
+  if (hasOffscreenCanvasSupport() && navigator.serviceWorker) {
+    let registration;
+    try {
+      registration = navigator.serviceWorker.register('inkmap-worker.js');
+    } catch (e) {
+      console.log('[inkmap] Service worker could not be registered.', e);
+      resolve(false);
+      return;
+    }
+    registration.then(
       () => {
         // this will wait for the current window to be claimed by the worker
         setTimeout(() => {
